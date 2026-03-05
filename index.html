@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>織維王國大救援 - 手機跨平台版</title>
+<style>
+  body { font-family: '微軟正黑體', sans-serif; background-color: #2c3e50; color: #333; margin: 0; padding: 15px; transition: background-color 0.5s; }
+  .container { max-width: 900px; margin: 0 auto; background: rgba(255, 255, 255, 0.95); padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+  .screen { display: none; }
+  .active { display: block; }
+  h1, h2, h3, h4 { color: #2c3e50; text-align: center; }
+  h4 { text-align: left; color: #8e44ad; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-top: 30px; font-size: 18px;}
+  button { background-color: #34495e; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 8px; cursor: pointer; margin: 10px 0; font-weight: bold; width: 100%; transition: 0.2s; }
+  button:hover { filter: brightness(1.2); }
+  .btn-check { background-color: #27ae60; font-size: 18px; padding: 15px; margin-top: 30px; }
+  
+  #hud { display: none; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.8); color: white; padding: 10px 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; font-size: 16px; position: sticky; top: 10px; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
+  #btn-book { background: #f1c40f; color: #333; width: auto; margin: 0; animation: pulse 2s infinite; padding: 8px 12px; font-size: 14px;}
+  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+  
+  /* 知識寶典 */
+  #modal-knowledge { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; }
+  .modal-content { background: #fff; width: 95%; max-width: 850px; max-height: 85vh; overflow-y: auto; padding: 20px; border-radius: 10px; position: relative; }
+  .close-btn { position: absolute; top: 15px; right: 15px; font-size: 16px; cursor: pointer; background: #e74c3c; color: white; padding: 8px 12px; border-radius: 5px; }
+  .kb-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+  .kb-table th, .kb-table td { border: 1px solid #bdc3c7; padding: 8px; text-align: left; }
+  .kb-table th { background: #ecf0f1; }
+
+  /* 題目區塊 */
+  .task-block { background: #f8f9fa; border: 1px solid #dee2e6; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+  .adv-block { background: #fdf2e9; border-left: 5px solid #e67e22; padding: 15px; border-radius: 4px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+  .adv-block h4 { color: #d35400; border-bottom: none; margin-top: 0; }
+  
+  /* --- 手機版友善分類區 (點擊取代拖曳) --- */
+  .drag-container { display: flex; gap: 15px; margin-top: 15px; }
+  .drop-zone { flex: 1; min-height: 120px; padding: 15px; border-radius: 8px; border: 3px dashed #bdc3c7; background: #fff; cursor: pointer; transition: 0.2s; }
+  .drop-zone:hover { opacity: 0.8; }
+  #zone-natural { border-color: #4caf50; background: #e8f5e9; }
+  #zone-synthetic { border-color: #607d8b; background: #eceff1; }
+  .pool { background: #ecf0f1; padding: 15px; border-radius: 8px; min-height: 50px; cursor: pointer; }
+  
+  .fiber-item { background: #fff; border: 2px solid #95a5a6; padding: 10px 15px; margin: 5px; cursor: pointer; border-radius: 8px; display: inline-block; font-weight: bold; font-size: 15px; user-select: none; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  /* 選取時的發光效果 */
+  .fiber-item.selected { border-color: #e74c3c; background-color: #fdf2e9; transform: scale(1.1); box-shadow: 0 4px 12px rgba(231,76,60,0.4); z-index: 10; position: relative; }
+  
+  select { padding: 12px; font-size: 16px; border-radius: 5px; width: 100%; margin-top: 8px; border: 1px solid #95a5a6; background-color: #fff; }
+  .q-row { margin-bottom: 25px; border-bottom: 1px dashed #ccc; padding-bottom: 15px; }
+  .q-row:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .q-row label { font-weight: bold; display: block; margin-bottom: 8px; color: #2c3e50; line-height: 1.5; font-size: 16px;}
+  .scenario-text { font-style: italic; color: #555; background: #eee; padding: 10px; border-radius: 5px; margin-bottom: 10px; font-size: 15px; }
+  
+  .feedback { font-weight: bold; text-align: center; color: #e74c3c; font-size: 18px; margin-top: 15px; }
+  .img-ph { width: 100%; height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 20px; color: #fff; font-weight: bold; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); text-align: center; padding: 0 10px; box-sizing: border-box;}
+
+  .visual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; margin: 15px 0; }
+  .visual-card { background: #fff; border: 2px solid #bdc3c7; border-radius: 8px; padding: 5px; }
+  .visual-card svg { width: 100%; max-width: 80px; height: auto; border: 1px solid #eee; }
+  .tag-label { background: #fff; border: 2px solid #ccc; border-radius: 5px; padding: 10px; display: flex; justify-content: center; gap: 10px; margin: 20px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex-wrap: wrap; }
+  
+  /* 手機版排版調整 */
+  @media (max-width: 600px) {
+    .drag-container { flex-direction: column; }
+    .visual-grid { grid-template-columns: 1fr; }
+    .tag-label svg { width: 40px; height: 40px; }
+  }
+</style>
+</head>
+<body id="game-body">
+
+<div id="modal-knowledge">
+  <div class="modal-content">
+    <div class="close-btn" onclick="toggleKnowledge()">關閉寶典 ✖</div>
+    <h2>📚 織維王國知識寶典</h2>
+    
+    <h4>附錄一：纖維特性全覽</h4>
+    <table class="kb-table">
+      <tr><th>類別</th><th>名稱</th><th>特性與優缺點</th></tr>
+      [cite_start]<tr><td rowspan="4">天然</td><td>棉</td><td>吸水性強、透氣舒適，但易皺、易縮水 [cite: 110]。</td></tr>
+      [cite_start]<tr><td>麻</td><td>堅韌耐用、通風涼爽，但非常容易起皺、觸感較粗糙 [cite: 111]。</td></tr>
+      [cite_start]<tr><td>絲</td><td>光滑柔軟、有光澤高雅，但需細心照護，不易保養 [cite: 112]。</td></tr>
+      [cite_start]<tr><td>羊毛</td><td>保暖性佳、彈性好，但極易縮水、怕蟲蛀 [cite: 113]。</td></tr>
+      [cite_start]<tr><td rowspan="4">人造</td><td>聚酯纖維</td><td>耐用、耐皺、快乾、不易變形，但不透氣 [cite: 115]。</td></tr>
+      [cite_start]<tr><td>尼龍</td><td>強韌耐磨、彈性好、不易破，但幾乎不吸水 [cite: 116]。</td></tr>
+      [cite_start]<tr><td>嫘縈</td><td>木漿製成，柔軟舒適、吸濕垂墜感佳，但極易縮水 [cite: 117]。</td></tr>
+      [cite_start]<tr><td>彈性纖維</td><td>伸縮自如、高彈性，但較不耐熱 [cite: 118]。</td></tr>
+    </table>
+
+    <h4>附錄二：織法結構密碼</h4>
+    <table class="kb-table">
+      <tr><th>織法</th><th>結構特點</th><th>代表布料</th></tr>
+      [cite_start]<tr><td>平織</td><td>經緯線一上一下交織。最簡單、結構最穩定 (呈現棋盤方格狀) [cite: 146-148]。</td><td>帆布、棉布</td></tr>
+      [cite_start]<tr><td>斜紋織</td><td>呈現斜向紋路 (階梯狀排列)。較耐磨、有立體感 [cite: 150-152]。</td><td>牛仔布、卡其布</td></tr>
+      [cite_start]<tr><td>緞紋織</td><td>經線或緯線長長地浮在表面。表面極度光滑有光澤 [cite: 154-156]。</td><td>緞面、絲綢</td></tr>
+    </table>
+
+    <h4>附錄三：洗標符號與溫度解析</h4>
+    <table class="kb-table">
+      <tr><th>類別</th><th>符號與意義</th></tr>
+      [cite_start]<tr><td>水洗 (水盆)</td><td>水盆內數字代表最高水溫限制 [cite: 187]。畫大叉叉(X)代表不可水洗。</td></tr>
+      [cite_start]<tr><td>漂白 (三角形)</td><td>空白三角形：可漂白 [cite: 187]。畫大叉叉(X)：不可漂白。</td></tr>
+      [cite_start]<tr><td>熨燙 (熨斗)</td><td>一點：低溫 (110°C) [cite: 745][cite_start]。兩點：中溫 (150°C) [cite: 746][cite_start]。三點：高溫 (200°C) [cite: 747]。</td></tr>
+      [cite_start]<tr><td>乾洗 (圓圈)</td><td>圓圈內P：可用「四氯乙烯」乾洗 [cite: 750][cite_start]。<br>圓圈內F：可用「石油溶劑」乾洗 [cite: 751]。</td></tr>
+      [cite_start]<tr><td>晾乾 (正方形)</td><td>正方形+橫線：需平放晾乾 (多用於毛衣防變形) [cite: 743]。</td></tr>
+    </table>
+
+    <h4>附錄四：洗衣與保養進階對策</h4>
+    [cite_start]<p><strong>特殊衣物洗滌：</strong>羊毛衫易變形縮水，須用30°C冷水、中性洗劑並套洗衣袋 [cite: 190, 234][cite_start]；深色衣物第一次洗滌極易掉色，須與淺色分開並用冷水 [cite: 214, 216][cite_start]；嚴重污漬白色制服，需預先局部去污，並加入適當濃度漂白劑及設定加強洗程 [cite: 219, 221, 224]。</p>
+    [cite_start]<p><strong>污漬化學對策：</strong>油漬(洗碗精) [cite: 769][cite_start]、血漬(絕對只能用冷水浸泡，熱水會讓蛋白質凝固) [cite: 770][cite_start]、咖啡/茶漬(白醋或小蘇打) [cite: 771][cite_start]、原子筆墨水(酒精擦拭) [cite: 772]。</p>
+    <p><strong>日常與換季收納：</strong><br>
+       - [cite_start]白色衣物：確保完全乾淨(否則泛黃)，避免陽光直射，使用防塵套 [cite: 270-273]。<br>
+       - [cite_start]皮革製品：台灣潮濕，須保持通風，使用防塵袋，並「定期上保養油」，絕對避免折疊 [cite: 275-277, 290]。<br>
+       - [cite_start]羽絨外套：清洗後須完全乾燥，放入防蟲劑，不可過度壓縮(會破壞保暖層) [cite: 265-268]。<br>
+       - [cite_start]絲綢與羊毛：天然纖維皆需放防蟲劑 [cite: 283][cite_start]；絲綢須「避光保存防潮」 [cite: 289][cite_start]，羊毛須「平放防潮且避免擠壓變形」 [cite: 288]。
+    </p>
+  </div>
+</div>
+
+<div class="container">
+  
+  <div id="hud">
+    <span>🛡️ 特派員：<span id="player-name">-</span></span>
+    <span id="timer-display" style="color:#f1c40f;"></span>
+    <button id="btn-book" onclick="toggleKnowledge()">📚 打開寶典</button>
+  </div>
+
+  <div id="screen-start" class="screen">
+    <div class="img-ph" style="background: linear-gradient(45deg, #f1c40f, #e67e22); height: 120px; font-size: 30px;">🏰 織維王國大救援：手機版</div>
+    <p style="text-align: center; font-size: 16px; line-height: 1.6;">本測驗支援手機與平板操作！<br>遇到困難時，請務必點擊上方的「知識寶典」來破解難關！</p>
+    <button style="background: #27ae60; font-size: 20px; padding: 15px;" onclick="startGame('家政特派員')">🚀 接受挑戰</button>
+  </div>
+
+  <div id="screen-level1" class="screen">
+    <div class="img-ph" style="background: #0074D9;">🔬 第一關：纖維物性分析</div>
+    
+    <div class="task-block">
+      <h4>任務 1：手機點擊分類法</h4>
+      <p style="color:#e74c3c; font-weight:bold;">👉 操作說明：先「點擊」纖維(會發光)，再「點擊」下方目標箱子即可放入！</p>
+      
+      <div class="pool" id="fiber-pool" onclick="placeFiber(this)"></div>
+      
+      <div class="drag-container">
+        <div id="zone-natural" class="drop-zone" onclick="placeFiber(this)"><h3 style="pointer-events: none; margin:0; color:#2e7d32;">🌿 點我放入：天然</h3></div>
+        <div id="zone-synthetic" class="drop-zone" onclick="placeFiber(this)"><h3 style="pointer-events: none; margin:0; color:#37474f;">🧪 點我放入：人造</h3></div>
+      </div>
+    </div>
+    
+    <div class="adv-block">
+      <h4>🔥 任務 2：生活纖維情境題</h4>
+      <div class="q-row">
+        <div class="scenario-text">情境 A (國王的運動會)：國王需要兩套衣服，A服裝夏天穿需「極度吸水透氣舒適」，B服裝要在森林穿需「強韌耐磨不易破」。</div>
+        <label>A與B最適合的材質分別是？</label>
+        <select id="l1-q1"><option value="">選擇組合...</option><option value="wrong1">A: 嫘縈 / B: 聚酯纖維</option><option value="correct">A: 棉 / B: 尼龍</option><option value="wrong2">A: 絲 / B: 羊毛</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 B (北海道賞雪)：你需要一件在雪地極度「保暖、彈性好」的外套，但要注意防「蟲蛀」跟「縮水」。</div>
+        <label>這件外套最可能是什麼材質？</label>
+        <select id="l1-q2"><option value="">選擇材質...</option><option value="correct">羊毛</option><option value="wrong1">聚酯纖維</option><option value="wrong2">麻</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 C (名媛的晚宴)：名媛穿著一件「光滑柔軟、極具高雅光澤」的禮服，但非常嬌貴、不易保養。</div>
+        <label>這件禮服最可能是什麼材質？</label>
+        <select id="l1-q3"><option value="">選擇材質...</option><option value="wrong1">棉</option><option value="wrong2">尼龍</option><option value="correct">絲</option></select>
+      </div>
+    </div>
+    
+    <div id="fb-level1" class="feedback"></div>
+    <button class="btn-check" onclick="checkLevel1()">提交分析報告</button>
+  </div>
+
+  <div id="screen-level2" class="screen">
+    <div class="img-ph" style="background: #8D6E63;">🧵 第二關：織布工坊品管室</div>
+    
+    <div class="task-block">
+      <h4>任務 1：顯微鏡下的織物辨識</h4>
+      <div class="visual-grid">
+        <div class="visual-card"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#e0e0e0"/><rect x="0" y="10" width="80" height="15" fill="#34495e"/><rect x="20" y="40" width="80" height="15" fill="#34495e"/><rect x="0" y="70" width="80" height="15" fill="#34495e"/></svg><p><strong>圖 A</strong></p></div>
+        <div class="visual-card"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#e0e0e0"/><rect x="0" y="0" width="33" height="33" fill="#34495e"/><rect x="66" y="0" width="34" height="33" fill="#34495e"/><rect x="33" y="33" width="33" height="34" fill="#34495e"/><rect x="0" y="66" width="33" height="34" fill="#34495e"/><rect x="66" y="66" width="34" height="34" fill="#34495e"/></svg><p><strong>圖 B</strong></p></div>
+        <div class="visual-card"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#e0e0e0"/><rect x="0" y="0" width="40" height="30" fill="#34495e"/><rect x="30" y="30" width="40" height="30" fill="#34495e"/><rect x="60" y="60" width="40" height="30" fill="#34495e"/></svg><p><strong>圖 C</strong></p></div>
+      </div>
+      <div class="q-row">
+        <label>1. 呈現一上一下均勻交織（結構最穩定）的「平織」是哪一張圖？</label>
+        <select id="l2-q1"><option value="">選擇</option><option value="A">圖 A</option><option value="correct">圖 B</option><option value="C">圖 C</option></select>
+      </div>
+      <div class="q-row">
+        <label>2. 呈現明顯斜向紋路（常用於牛仔布）的「斜紋織」是哪一張圖？</label>
+        <select id="l2-q2"><option value="">選擇</option><option value="A">圖 A</option><option value="B">圖 B</option><option value="correct">圖 C</option></select>
+      </div>
+    </div>
+
+    <div class="adv-block">
+      <h4>🔥 任務 2：採購與客訴情境題</h4>
+      <div class="q-row">
+        <div class="scenario-text">情境 A (客訴調查)：這件睡衣雖然「極度光滑有光澤」，但才穿幾次就「嚴重勾紗破損」。</div>
+        <label>這件睡衣使用了哪種織法？為何容易破損？</label>
+        <select id="l2-q3"><option value="">選擇結論...</option><option value="wrong1">圖 B (平織)；交織點太多導致過硬。</option><option value="correct">圖 A (緞紋織)；經緯線浮在表面，最易勾紗。</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 B (耐重提袋)：你要製作一個可以裝幾十本書的超耐重帆布提袋。</div>
+        <label>你應該選擇哪一種結構最簡單且最穩定的織法？</label>
+        <select id="l2-q4"><option value="">選擇織法...</option><option value="correct">平織</option><option value="wrong1">斜紋織</option><option value="wrong2">緞紋織</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 C (技師工作服)：你要幫修車技師訂製一條工作褲，要求「極度耐磨」且布料要有立體感。</div>
+        <label>你應該指定哪一種織法與對應的布料？</label>
+        <select id="l2-q5"><option value="">選擇織法...</option><option value="wrong1">平織 (棉布)</option><option value="correct">斜紋織 (牛仔布/卡其布)</option><option value="wrong2">緞紋織 (絲綢)</option></select>
+      </div>
+    </div>
+
+    <div id="fb-level2" class="feedback"></div>
+    <button class="btn-check" onclick="checkLevel2()">結案並前往下一關</button>
+  </div>
+
+  <div id="screen-level3" class="screen">
+    <div class="img-ph" style="background: #E74C3C;">🚨 第三關：洗標解碼中心</div>
+    
+    <div class="task-block">
+      <h4>任務 1：解讀實體洗標組合</h4>
+      <div class="tag-label">
+        <svg viewBox="0 0 100 100"><path d="M10,30 L20,70 L80,70 L90,30" fill="none" stroke="#333" stroke-width="6"/><path d="M10,50 Q25,40 50,50 T90,50" fill="none" stroke="#333" stroke-width="4"/><text x="50" y="65" font-size="20" text-anchor="middle" font-weight="bold">30</text></svg>
+        <svg viewBox="0 0 100 100"><polygon points="50,20 15,80 85,80" fill="none" stroke="#333" stroke-width="6"/><line x1="20" y1="25" x2="80" y2="75" stroke="#333" stroke-width="6"/><line x1="80" y1="25" x2="20" y2="75" stroke="#333" stroke-width="6"/></svg>
+        <svg viewBox="0 0 100 100"><path d="M20,70 L80,70 L80,50 Q80,20 50,20 L20,50 Z" fill="none" stroke="#333" stroke-width="6"/><path d="M10,70 L90,70" stroke="#333" stroke-width="6"/><circle cx="50" cy="50" r="6" fill="#333"/></svg>
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="35" fill="none" stroke="#333" stroke-width="6"/><text x="50" y="65" font-size="40" text-anchor="middle" font-family="Arial" font-weight="bold">P</text></svg>
+      </div>
+      <div class="q-row">
+        <label>對照寶典附錄三，這張洗標所傳達的「完整指示」是？</label>
+        <select id="l3-q1"><option value="">請翻譯洗標密碼...</option><option value="wrong1">30°C水洗、可漂白、中溫熨燙、不可乾洗</option><option value="correct">最高溫30°C水洗、不可漂白、低溫熨燙、可用四氯乙烯乾洗</option></select>
+      </div>
+    </div>
+
+    <div class="adv-block">
+      <h4>🔥 任務 2：洗衣房意外情境題</h4>
+      <div class="q-row">
+        <div class="scenario-text">情境 A (去污陷阱)：白襯衫沾到果汁，你正準備用漂白水，但洗標上畫著「打大叉叉的三角形 (△+X)」。</div>
+        <label>你可以使用漂白水嗎？</label>
+        <select id="l3-q2"><option value="">選擇行動...</option><option value="wrong1">可以，白色衣服都可以漂白。</option><option value="correct">絕對不行，該符號代表「不可漂白」。</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 B (變形危機)：你剛手洗完一件昂貴的羊毛衣，洗標上有一個「正方形裡面有一條橫線」。</div>
+        <label>你應該如何晾乾這件羊毛衣才不會讓它拉長變形？</label>
+        <select id="l3-q3"><option value="">選擇晾乾方式...</option><option value="wrong1">用衣架垂直吊掛在陽台。</option><option value="wrong2">丟進烘衣機高溫滾筒烘乾。</option><option value="correct">必須使用曬衣網「平放晾乾」。</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 C (燒焦警報)：你要幫一件絲質洋裝熨燙除皺，洗標上的熨斗圖示裡面只有「一個點 (•)」。</div>
+        <label>你必須將熨斗設定在什麼溫度，才不會把衣服燙破？</label>
+        <select id="l3-q4"><option value="">選擇熨燙溫度...</option><option value="correct">低溫 (110°C)</option><option value="wrong1">中溫 (150°C)</option><option value="wrong2">高溫 (200°C)</option></select>
+      </div>
+    </div>
+
+    <div id="fb-level3" class="feedback"></div>
+    <button class="btn-check" onclick="checkLevel3()">洗標解碼完畢</button>
+  </div>
+
+  <div id="screen-level4" class="screen">
+    <div class="img-ph" style="background: #0288D1;">🫧 第四關：複合洗衣災難處置</div>
+    
+    <div class="task-block">
+      <h4>任務 1：標準洗衣SOP (重組)</h4>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div><label>第 1 步</label><select id="s1"><option value="">選擇</option><option value="1">檢查口袋</option><option value="2">分類</option><option value="3">去污</option></select></div>
+        <div><label>第 2 步</label><select id="s2"><option value="">選擇</option><option value="1">檢查口袋</option><option value="2">分類</option><option value="3">去污</option></select></div>
+        <div><label>第 3 步</label><select id="s3"><option value="">選擇</option><option value="1">檢查口袋</option><option value="2">分類</option><option value="3">去污</option></select></div>
+        <div><label>第 4 步</label><select id="s4"><option value="">選擇</option><option value="4">放入洗衣機</option><option value="5">選模式</option><option value="6">加洗劑</option></select></div>
+        <div><label>第 5 步</label><select id="s5"><option value="">選擇</option><option value="4">放入洗衣機</option><option value="5">選模式</option><option value="6">加洗劑</option></select></div>
+        <div><label>第 6 步</label><select id="s6"><option value="">選擇</option><option value="4">放入洗衣機</option><option value="5">選模式</option><option value="6">加洗劑</option></select></div>
+      </div>
+    </div>
+
+    <div class="adv-block">
+      <h4>🔥 任務 2：地獄級污漬挑戰</h4>
+      <div class="q-row">
+        <div class="scenario-text">情境 A：你新買的「深色羊毛衫」沾到了「原子筆墨水」。</div>
+        <label>綜合寶典附錄四，你必須同時滿足哪三個急救條件？</label>
+        <select id="l4-q1"><option value="">選擇急救組合...</option><option value="correct">酒精擦拭墨水 + 30°C冷水洗滌 + 洗衣袋與中性洗劑</option><option value="wrong1">洗碗精除墨水 + 熱水防縮水 + 直接強洗</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 B：白色的棉質制服沾滿了泥巴與顏料，產生了嚴重的污漬。</div>
+        <label>對付「白色制服」的嚴重污漬，標準的三段式急救法是？</label>
+        <select id="l4-q2"><option value="">選擇急救組合...</option><option value="wrong1">直接丟洗衣機 + 設定柔洗模式 + 使用中性洗劑</option><option value="correct">局部去污預處理 + 加入適當濃度漂白劑 + 設定加強洗程</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 C：早自習吃早餐時，不小心把「咖啡與紅茶」打翻在淺色衣服上。</div>
+        <label>在丟進洗衣機清洗前，建議先使用什麼常備品來處理？</label>
+        <select id="l4-q3"><option value="">選擇去污神物...</option><option value="wrong1">高濃度酒精</option><option value="correct">白醋或小蘇打</option><option value="wrong2">強效洗碗精</option></select>
+      </div>
+    </div>
+
+    <div id="fb-level4" class="feedback"></div>
+    <button class="btn-check" onclick="checkLevel4()">啟動洗衣程序</button>
+  </div>
+
+  <div id="screen-level5" class="screen">
+    <div class="img-ph" style="background: #D35400;">🚪 第五關：環境防禦與收納</div>
+    
+    <div class="task-block">
+      <h4>任務 1：空間收納判定</h4>
+      <div class="q-row"><label>為了避免變形拉長，『毛衣』絕對不能使用哪種收納法？</label><select id="l5-q1"><option value="">選擇</option><option value="correct">吊掛</option><option value="wrong1">摺疊</option></select></div>
+    </div>
+
+    <div class="adv-block">
+      <h4>🔥 任務 2：換季魔王題</h4>
+      <div class="q-row">
+        <div class="scenario-text">情境 A：台灣氣候潮濕。你要把冬天的「真皮皮革外套」和「純白色棉質T恤」長期收納進衣櫃長達半年。</div>
+        <label>哪一個收納計畫是「完全正確」且不會讓衣服發霉泛黃的？</label>
+        <select id="l5-q2"><option value="">選擇收納計畫...</option><option value="wrong1">皮革折疊壓縮省空間；白T恤穿過一次沒流汗就放進塑膠箱防塵。</option><option value="correct">皮革保持通風不折疊並定期上油；白T恤確保完全洗淨無汗漬再套防塵套避光。</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 B：奶奶託你收納她最珍愛的「名貴絲巾」以及一件「厚重的純羊毛大衣」。</div>
+        <label>這兩種天然材質最怕什麼？該怎麼處理才是專業的Care達人？</label>
+        <select id="l5-q3"><option value="">選擇防禦法...</option><option value="correct">皆須放防蟲劑；絲綢須避光保存，羊毛須平放且避免擠壓變形。</option><option value="wrong1">絲綢可掛在陽光下殺菌，羊毛可用真空袋極度壓縮。</option></select>
+      </div>
+      <div class="q-row">
+        <div class="scenario-text">情境 C：你穿著西裝外套參加了一小時室內面試。回家後外套並沒有明顯髒污。</div>
+        <label>為了延長西裝的壽命，你今天的「日常穿後保養」該怎麼做？</label>
+        <select id="l5-q4"><option value="">選擇保養法...</option><option value="wrong1">立刻把它摺疊起來放進衣櫃底層壓好。</option><option value="correct">立即用衣架掛起，檢查是否有小污漬，並保持通風乾燥。</option></select>
+      </div>
+    </div>
+
+    <div id="fb-level5" class="feedback"></div>
+    <button class="btn-check" onclick="checkLevel5()">封存衣櫥，完成遊戲！</button>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <div class="img-ph" style="background: linear-gradient(45deg, #f1c40f, #2ecc71); font-size: 40px; height: 120px;">🏆 真・衣物Care達人 🏆</div>
+    <div style="text-align: center; font-size: 18px; line-height: 1.8; background: #fff; padding: 25px; border-radius: 10px; margin-top: 20px;">
+      <p style="font-size: 22px; color: #2c3e50; font-weight: bold;">恭喜特派員通過最高階測驗！</p>
+      <p>解謎總耗時：<strong id="final-time" style="color: #e74c3c; font-size: 32px;"></strong> 秒</p>
+      <p style="text-align: left; background: #f8f9fa; padding: 15px; border-left: 5px solid #27ae60; margin-top: 20px; font-size: 15px;">
+        💡 <strong>導師評語：</strong><br>
+        從辨認材質特性、破解洗標密碼，到對付各種頑劣污漬與環境考驗，你展現了無與倫比的耐心與查閱資料的能力。你已經具備了真實世界中最實用的家政生活素養！
+      </p>
+    </div>
+    <button style="background: #27ae60; font-size: 20px; padding: 15px; margin-top:20px;" onclick="location.reload()">重新挑戰刷新紀錄</button>
+  </div>
+
+</div>
+
+<script>
+  let timeElapsed = 0;
+  let globalTimer;
+
+  window.onload = function() { showScreen('screen-start'); };
+
+  function toggleKnowledge() {
+    const modal = document.getElementById('modal-knowledge');
+    modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  const fibers = [
+    { id: 'f1', name: '棉', type: 'natural' }, { id: 'f3', name: '絲', type: 'natural' }, { id: 'f4', name: '羊毛', type: 'natural' },
+    { id: 'f5', name: '聚酯纖維', type: 'synthetic' }, { id: 'f6', name: '尼龍', type: 'synthetic' }, { id: 'f7', name: '嫘縈', type: 'synthetic' }
+  ];
+
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+
+  function startGame(name) {
+    document.getElementById('player-name').innerText = name;
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('game-body').style.backgroundColor = '#0074D9'; 
+    
+    // 初始化手機點擊機制
+    const pool = document.getElementById('fiber-pool');
+    pool.innerHTML = '';
+    fibers.sort(() => Math.random() - 0.5).forEach(f => {
+      const el = document.createElement('div');
+      el.className = 'fiber-item'; 
+      el.id = f.id; 
+      el.innerText = f.name; 
+      el.dataset.type = f.type;
+      el.onclick = function(e) {
+        e.stopPropagation();
+        selectFiber(this);
+      };
+      pool.appendChild(el);
+    });
+
+    globalTimer = setInterval(() => { timeElapsed++; document.getElementById('timer-display').innerText = `⏱️ ${timeElapsed}秒`; }, 1000);
+    showScreen('screen-level1');
+  }
+
+  // 手機版 Tap-to-Move 邏輯
+  let selectedFiber = null;
+  function selectFiber(element) {
+    if (selectedFiber) selectedFiber.classList.remove('selected');
+    if (selectedFiber === element) {
+      selectedFiber = null;
+      return;
+    }
+    selectedFiber = element;
+    selectedFiber.classList.add('selected');
+  }
+
+  function placeFiber(zone) {
+    if (selectedFiber) {
+      zone.appendChild(selectedFiber);
+      selectedFiber.classList.remove('selected');
+      selectedFiber = null;
+    }
+  }
+
+  function checkLevel1() {
+    let correctDrag = 0;
+    document.querySelectorAll('#zone-natural .fiber-item').forEach(el => { if(el.dataset.type === 'natural') correctDrag++; });
+    document.querySelectorAll('#zone-synthetic .fiber-item').forEach(el => { if(el.dataset.type === 'synthetic') correctDrag++; });
+    
+    let q1 = document.getElementById('l1-q1').value === 'correct';
+    let q2 = document.getElementById('l1-q2').value === 'correct';
+    let q3 = document.getElementById('l1-q3').value === 'correct';
+
+    if(correctDrag === 6 && q1 && q2 && q3) {
+      alert('分析全對！你對纖維的物理特性與優缺點瞭若指掌！');
+      document.getElementById('game-body').style.backgroundColor = '#8D6E63';
+      showScreen('screen-level2');
+    } else {
+      document.getElementById('fb-level1').innerText = '基礎分類有誤，或是情境判斷錯誤。羊毛跟絲綢的特徵請再查閱一下寶典！';
+    }
+  }
+
+  function checkLevel2() {
+    let q1 = document.getElementById('l2-q1').value === 'correct';
+    let q2 = document.getElementById('l2-q2').value === 'correct';
+    let q3 = document.getElementById('l2-q3').value === 'correct';
+    let q4 = document.getElementById('l2-q4').value === 'correct';
+    let q5 = document.getElementById('l2-q5').value === 'correct';
+
+    if(q1 && q2 && q3 && q4 && q5) {
+      alert('辨識與推理成功！你選對了最適合的布料，也解開了客訴之謎！');
+      document.getElementById('game-body').style.backgroundColor = '#E74C3C';
+      showScreen('screen-level3');
+    } else {
+      document.getElementById('fb-level2').innerText = '圖像辨識或情境題有誤！工作褲要耐磨、帆布袋要穩定，請看附錄二！';
+    }
+  }
+
+  function checkLevel3() {
+    let q1 = document.getElementById('l3-q1').value === 'correct';
+    let q2 = document.getElementById('l3-q2').value === 'correct';
+    let q3 = document.getElementById('l3-q3').value === 'correct';
+    let q4 = document.getElementById('l3-q4').value === 'correct';
+
+    if(q1 && q2 && q3 && q4) {
+      alert('解碼成功！你完美避開了漂白、晾乾跟熨燙的災難！');
+      document.getElementById('game-body').style.backgroundColor = '#0288D1';
+      showScreen('screen-level4');
+    } else {
+      document.getElementById('fb-level3').innerText = '洗標指示判讀錯誤！請打開寶典附錄三，對照三角形、正方形橫線以及熨斗的圓點！';
+    }
+  }
+
+  function checkLevel4() {
+    let orderCorrect = (
+      document.getElementById('s1').value === '1' && document.getElementById('s2').value === '2' && 
+      document.getElementById('s3').value === '3' && document.getElementById('s4').value === '4' && 
+      document.getElementById('s5').value === '5' && document.getElementById('s6').value === '6'
+    );
+    let q1 = document.getElementById('l4-q1').value === 'correct';
+    let q2 = document.getElementById('l4-q2').value === 'correct';
+    let q3 = document.getElementById('l4-q3').value === 'correct';
+
+    if(orderCorrect && q1 && q2 && q3) {
+      alert('完美急救！無論是墨水、嚴重泥污還是飲料漬都難不倒你！');
+      document.getElementById('game-body').style.backgroundColor = '#D35400';
+      showScreen('screen-level5');
+    } else {
+      document.getElementById('fb-level4').innerText = '步驟順序不對，或者情境處置錯誤！咖啡漬該用什麼除？請看附錄四！';
+    }
+  }
+
+  function checkLevel5() {
+    let q1 = document.getElementById('l5-q1').value === 'correct';
+    let q2 = document.getElementById('l5-q2').value === 'correct';
+    let q3 = document.getElementById('l5-q3').value === 'correct';
+    let q4 = document.getElementById('l5-q4').value === 'correct';
+
+    if(q1 && q2 && q3 && q4) {
+      clearInterval(globalTimer);
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('game-body').style.backgroundColor = '#2c3e50';
+      document.getElementById('final-time').innerText = timeElapsed;
+      showScreen('screen-result');
+    } else {
+      document.getElementById('fb-level5').innerText = '保養或收納方式有誤！絲綢怕光、西裝要通風，請看附錄四的日常與換季守則！';
+    }
+  }
+</script>
+</body>
+</html>
